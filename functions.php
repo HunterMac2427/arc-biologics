@@ -1823,3 +1823,24 @@ function ab_research_disclaimer() {
 }
 add_action('wp_footer', 'ab_research_disclaimer', 5);
 
+
+/* =========================================================
+   ALWAYS SELLABLE (2026-12-03)
+   Orders come in faster than counts get updated, so stock never blocks a sale.
+   Stock is still tracked and decremented (the weekly inventory email still works,
+   counts can go negative), but every product and variation stays purchasable,
+   shows as in stock, and has no quantity cap from stock.
+   ========================================================= */
+add_filter('woocommerce_product_is_in_stock', '__return_true', 99);
+add_filter('woocommerce_product_backorders_allowed', '__return_true', 99);
+add_filter('woocommerce_product_backorders_require_notification', '__return_false', 99);
+add_filter('woocommerce_cart_item_backorder_notification', '__return_empty_string', 99);
+add_filter('woocommerce_get_availability', function ($availability) {
+    return array('availability' => '', 'class' => 'in-stock');
+}, 99);
+add_filter('woocommerce_hide_invisible_variations', '__return_false', 99);
+// whenever a product or variation is saved (admin edit or an order reducing stock), keep it in stock with backorders on
+add_action('woocommerce_before_product_object_save', function ($product) {
+    if ($product->get_stock_status('edit') !== 'instock') $product->set_stock_status('instock');
+    if ($product->get_backorders('edit') === 'no') $product->set_backorders('yes');
+}, 99);
